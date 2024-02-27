@@ -10,6 +10,7 @@
 - a tree or graph can be built in Rust using `Rc`, `Arc`, `RefCell` or `Mutex` in which `Arc` and `Mutex` are used to build a multithreaded based graph contrastingly `Rc` and `RefCell` are used to build a single threaded graph.
 - traits can be used as object: returning them from a method like: `... -> impl Trait`, as a method param like: `param: impl Trait`, bounding generic to traits like `G: Send + Sync + Trait`, having them as a Box type in struct fields.
 - in Rust lifetime belongs to pointers which indicates how long the pointer must live or how long a value is borrowed for.
+- `'static` lifetime lives long enough for the entire of the app therefore the type won't get dropped out of ram by moving it around scopes.
 - cases that Rust moves type around the ram are:
      - 0 - heap data types move by default to avoid allocating extra spaces in the ram
      - 1 - returning a value from a method: by returning the value from method the owner gets dropped out of the ram and is no longer accessible, the value however goes into a new location and gets a new ownership where the method return type is being stored
