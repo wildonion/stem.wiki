@@ -1,4 +1,7 @@
- - borrow (pass by reference) or clone the heap data types to prevent them from moving.
+ 
+# Recaps of Rust Borrowing and Ownership
+
+- borrow (pass by reference) or clone the heap data types to prevent them from moving.
  - `Rc`, `Arc` and `Box` put types on the heap and they are smart pointers with valid lifetime of their own.
  - pinning the boxed type is always an efficient way of preventing the type from moving.
 - unknown sized types or those ones have been bounded to `?Sized` are the ones that must be behind pointer or boxed into the heap like trait objects like closures and slices (`[]`) and `str`.
