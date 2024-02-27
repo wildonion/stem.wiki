@@ -1,5 +1,15 @@
  
-# Recaps of Rust Borrowing and Ownership
+# Why are you doing this 2 me?!
+
+Thanks to the Rust for not supporting garbage collection rules and concetps however it handles memory safety issues in completely a different way by injecting **a nice pain in all devs' ass** so they can experience a new **WTF** coding tools! 
+
+Every type has an ownership and a value which gets dropped out of the ram when we move the value into or from functions or send it into other scopes using a channel sender (_probably a nice and sexy thread_), Rust does this automatically for heap data only to free the allocated space by them and make the ram neat and clean by removing extra spaces.
+
+By moving the type the owner's lifetime will be dropped means we don't have access it after moving but the value gets a new ownership thus a new location inside the ram when it's inside the new scope finally Rust updates all the pointers of the very first owner after moving, if there are any of course, to avoid getting invalidated pointers at runtime however we can't use any of those pointer after the value gets moved cause the value has already a new owner! that's why all Rustaceans are wily cause they don't move heap data types when they're behind pointers they try to pass them by reference or clone them if they want to **remove the pain from their ass!** note that the reference you want to pass it must lives long enough and have a valid lifetime so it can be moved into the newly scope, after all lifetime belongs to baby pointers.
+
+There are some scenarios that the new changes to pointers' value won't be reflected which need to understand the followings:
+
+# The recaps tho
 
 - borrow (pass by reference) or clone the heap data types to prevent them from moving.
  - `Rc`, `Arc` and `Box` put types on the heap and they are smart pointers with valid lifetime of their own.
@@ -24,3 +34,6 @@ it's better not to move the heap data types which doesn't implement `Copy` trait
 - **self-refrential**, raw pointers and future objects are those types that are not safe to be moved around the ram by Rust compiler cause once they get moved any pointers of them won't get updated hence pointers get invalidated, some how we must tell Rust that don't move them at all and kinda pin them into the ram to avoid this from happening, the solution to this would be pin the value of them into the heap so their pointers won't get invalidated even their value get swapped or moved, by pinning their pointer using `Box::pin` into the heap we can achive this.
 - thanks to `Pin', hopefully we can move future objects around other scopes and threads but first we must pin them into the heap so they can get solved later although `.await` do this behind the scene but if we want to `await` on for example a mutable pointer of the future definitely we should pin it first.
 - pinning is the process of make the value of a type stick into the ram so it can't be able to be moved to get a new owner and location at all, it doesn't mean that the owner can't be moved it means that the value and any reference to it get pinned to the ram which enables us to move the pinned value around other scopes which guarantees that the value won't be moved into a new location after moving also its pointers won't get invalidated cause it has been pinned already, in the context of swapping two instances of an struct which has either a **self-refrential** field or a raw pointer field we must swap the pinned instances cause Rust won't update the raw pointers to reflect new location of the moved types, this is because raw pointers are `C` like pointers and are not safe to be used cause swapping two types swap their contents but not their pointer value and may get undefined behaviours after swapping like the contents are ok but the pointer of the first instance is still pointing to the previous content even after swapping, we can fix this by pinning the two instances into the ram and make them immovable so if would like to move or swap them it ensures that the poniters values are getting swapped too completely cause moving in Rust consists two three parts, ensures that the: value gets a new ownership, very first owner is getting dropped out of ram, changes to pointers' content of the versy first owner are being reflected with new ownership.
+
+# conclusion
+Don't try to understand these recaps, just code, Rust takes care of these for you!
