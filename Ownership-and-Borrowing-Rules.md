@@ -83,8 +83,11 @@ shit enough talking! I'm getting crazy.
 # Where is the actual codes?
 
 ```rust
-// we can't have self ref types directly they should be behind some kinda pointer like:
+// can't have self ref types directly they should be behind some kinda pointer to be stored on the heap like:
 // we should insert some indirection (e.g., a `Box`, `Rc`, `Arc`, or `&`) to break the cycle
+// also as you know Rust moves heap data (traits, vec, string, structure with these fields, ?Sized types) to clean the ram 
+// so put them inside Box, Rc, Arc send them on the heap to avoid lifetime, invalidate pointer and overflow issue
+// also Arc and Rc allow the type to be clonned
 type Fut<'s> = std::pin::Pin<Box<dyn futures::Future<Output=SelfRef<'s>> + Send + Sync + 'static>>;
 struct SelfRef<'s>{
    pub instance_arc: std::sync::Arc<SelfRef<'s>>, // borrow and is safe to be shared between threads
