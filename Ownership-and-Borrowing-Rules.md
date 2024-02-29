@@ -42,5 +42,31 @@ it's better not to move the heap data types which doesn't implement `Copy` trait
 - thanks to `Pin`, hopefully we can move future objects around other scopes and threads but first we must pin them into the heap so they can get solved later although `.await` do this behind the scene but if we want to `await` on for example a mutable pointer of the future definitely we should pin it first.
 - pinning is the process of make the value of a type stick into the ram so it can't be able to be moved to get a new owner and location at all, it doesn't mean that the owner can't be moved it means that the value and any reference to it get pinned to the ram which enables us to move the pinned value around other scopes which guarantees that the value won't be moved into a new location after moving also its pointers won't get invalidated cause it has been pinned already, in the context of swapping two instances of an struct which has either a **self-refrential** field or a raw pointer field we must swap the pinned instances cause Rust won't update the raw pointers to reflect new location of the moved types, this is because raw pointers are `C` like pointers and are not safe to be used cause swapping two types swap their contents but not their pointer value and may get undefined behaviours after swapping like the contents are ok but the pointer of the first instance is still pointing to the previous content even after swapping, we can fix this by pinning the two instances into the ram and make them immovable so if would like to move or swap them it ensures that the poniters values are getting swapped too completely cause moving in Rust consists two three parts, ensures that the: value gets a new ownership, very first owner is getting dropped out of ram, changes to pointers' content of the versy first owner are being reflected with new ownership so the pointer points to the right location of the new ownership hence accessing the moved value inside the updated pointer with newly address.
 
+# Let me see it!
+
+```rust
+let val = 1; // location of val itself is at 0xA1
+let p = &val; // location of p itself is at 0xA2 which points to the 0xA1
+       ______________________
+      |                      | 
+     _↓___________    _______|______
+    |   val = 1   |  |   p = 0xA1   |
+    |-------------|  |--------------|
+    |     0xA1    |  |      0xA2    |
+     -------------    --------------
+```
+once we move the `val` into a new scope, Rust takes care of the pointer and update the pointer (`p`) of `val` so it can points to the right location of `val` value, as we know this is not true about types that implements `!Unpin` like **self-referential** types, future objects and raw pointers.
+
+```rust
+           ______________________________________________
+          |                                              |   
+         _↓_____________________________     ____________|____________
+        |                               |   |   val = 1  |  p = 0xA1  |
+        |-------------------------------|   |-------------------------|
+        |     0xA1      |     0xA2      |   |   0xB1     |     0xB2   |
+         -------------------------------     -------------------------
+```
+as we can see `val` is now at location `0xB1`, got a new ownership but the pointer is still pointing to the very first owner location which was `0xA1`, Rust will update this to `0xB1` every time a heap data type wants to be moved, about `!Unpin` data which are not safe to be mvoed we should pin them into the ram (usually on the heap) in the first place so the pointer don't get invalidated if the type wants to be moved or swapped at any time, like in the swapping process the pointer and value both of them get swapped.
+ 
 # conclusion
 Don't try to understand these recaps, just code, Rust takes care of these for you!
