@@ -44,6 +44,8 @@ it's better not to move the heap data types which doesn't implement `Copy` trait
 
 # Let me see it!
 
+let's imagine `val` is a heap data type cause stack data implement `Copy` trait, Rust treat them nicely!
+
 ```rust
 let val = 1; // location of val itself is at 0xA1
 let p = &val; // location of p itself is at 0xA2 which points to the 0xA1
@@ -58,15 +60,24 @@ let p = &val; // location of p itself is at 0xA2 which points to the 0xA1
 once we move the `val` into a new scope, Rust takes care of the pointer and update the pointer (`p`) of `val` so it can points to the right location of `val` value, as we know this is not true about types that implements `!Unpin` like **self-referential** types, future objects and raw pointers.
 
 ```rust
-           ______________________________________________
-          |                                              |   
-         _↓_____________________________     ____________|____________
+           ____________________________________________________
+          |                                                    |   
+         _↓_____________________________     __________________|______
         |                               |   |   val = 1  |  p = 0xA1  |
         |-------------------------------|   |-------------------------|
         |     0xA1      |     0xA2      |   |   0xB1     |     0xB2   |
          -------------------------------     -------------------------
 ```
-as we can see `val` is now at location `0xB1`, got a new ownership but the pointer is still pointing to the very first owner location which was `0xA1`, Rust will update this to `0xB1` every time a heap data type wants to be moved, about `!Unpin` data which are not safe to be mvoed we should pin them into the ram (usually on the heap) in the first place so the pointer don't get invalidated if the type wants to be moved or swapped at any time, like in the swapping process the pointer and value both of them get swapped.
+as we can see `val` is now at location `0xB1` after moving, got a new ownership but the pointer is still pointing to the very first owner location which was `0xA1`, Rust will update this to `0xB1` every time a heap data type wants to be moved so the pointer don't get dangled, about `!Unpin` data which are not safe to be mvoed we should pin them into the ram (usually on the heap) in the first place so the pointer don't get invalidated if the type wants to be moved or swapped at any time, like in the swapping process both pointer and the value get swapped or in **self-refrential** types by pinning each instance of the type itself (a sexy struct for example) we tell Rust _hey we've just pinned the value of this type into the ram and made it immovable so don't get panicked if you see any pointer of this type we know you can't update its pointer to point to the right location but we're telling you it's ok this won't get moved and neither will the pointer cause we're using the pinned owner value not the actual owner one_, then Rust says _ok then but the rules about moving is still exists for the pinned types too I'll drop their very first owner as soon as you try to move them let me show you:_
+```rust
+let name = String::from("");
+let pinned_name = Box::pin(name);
+fn get_pinned(pinned_name: std::pin::Pin<Box<String>>){}
+get_pinned(pinned_name);
+println!("{:#?}", pinned_name);
+```
+_see you can't use the `pinned_name` after passing it into the `get_pinned` method_.
+enough talking! 
  
 # conclusion
-Don't try to understand these recaps, just code, Rust takes care of these for you!
+Don't try to understand these recaps if you can't, just code, Rust takes care of these for you!
