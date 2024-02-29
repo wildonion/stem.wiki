@@ -78,7 +78,22 @@ get_pinned(pinned_name);
 println!("{:#?}", pinned_name);
 ```
 _see you can't use the `pinned_name` after passing it into the `get_pinned` method_.
-enough talking! 
- 
+shit enough talking! I'm getting crazy.
+
+# Where is the actual codes?
+
+```rust
+// we can't have self ref types directly they should be behind some kinda pointer like:
+// we should insert some indirection (e.g., a `Box`, `Rc`, `Arc`, or `&`) to break the cycle
+type Fut<'s> = std::pin::Pin<Box<dyn futures::Future<Output=SelfRef<'s>> + Send + Sync + 'static>>;
+struct SelfRef<'s>{
+   pub instance_arc: std::sync::Arc<SelfRef<'s>>, // borrow and is safe to be shared between threads
+   pub instance_rc: std::rc::Rc<SelfRef<'s>>, // borrow only in single thread 
+   pub instance_box: Box<SelfRef<'s>>, // put it on the heap to make a larger space behind box pointer
+   pub instance_ref: &'s SelfRef<'s>, // put it behind a valid pointer it's like taking a reference to the struct to break the cycle
+   pub fut_: Fut<'s> // future objects as separate type must be pinned in the first place
+}
+```
+
 # conclusion
 Don't try to understand these recaps if you can't, just code, Rust takes care of these for you!
