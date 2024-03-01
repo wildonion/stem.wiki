@@ -15,7 +15,7 @@ There are some scenarios that the new changes to pointers' value won't be reflec
  - `Rc`, `Arc` and `Box` put types on the heap and they are smart pointers with valid lifetime of their own.
 - share the ownership of the type using pointers like `Rc`, `Arc`, `Box` and `&mut _`, get the owned version of the type by cloning or dereferencing it using `*`.
 - just trust me when I say _don't move the type if it's behind a pointer or its ownership is being used by other scopes_, you won't have access the pointer after moving Rust can't let you use it to avoid having invalidated or dangled pointer, if you don't want this to happen just pass data by reference or its clone to method call and other scopes.
-- normally we can't return reference from a method unless we do so by adding a valid lifetime for it like `-> &'static str`, `-> &'valid str` or `-> &str` which in the last case it uses the lifetime of the `&self` itself or the instance cause its lifetime is valid as long as the object is alive, the reason Rust doesn't allow to do so is because the pointer gets invalidated as soon as the method gets executed which causes all the types inside of it get dropped and moved out of the ram and the one we're returning it gets new ownership where the method is being called (the caller itself is its new ownership).
+- normally we can't return reference from a method unless we do so by adding a valid lifetime for it like `-> &'static str`, `-> &'valid str` or `-> &self` which in the last case it uses the lifetime of the `&self` itself or the instance cause its lifetime is valid as long as the object is alive, the reason Rust doesn't allow to do so is because the pointer gets invalidated as soon as the method gets executed which causes all the types inside of it get dropped and moved out of the ram and the one we're returning it gets new ownership where the method is being called (the caller itself is its new ownership).
 - make sure the pointer we're trying to return it from the method lives long enough after the function gets executed, we should make sure that the lifetime of actual type will be valid, one of the solution is to tell Rust hey the actual type is immovable let us return that goddam pointer, we've pinned the type into the ram!
 - note that we can't move pointer which doesn't live long enough into `tokio:::spawn()` unless it has a valid lifetime like if it's static 
 is ok to move otherwise by moving it, pointer gets destroyed and we don't have access it after `tokio::spawn()` scope, if we need a type after `tokio::spawn()` scope we should `clone()` it and pass the cloned version.
@@ -96,6 +96,66 @@ struct SelfRef<'s>{
    pub instance_box: Box<SelfRef<'s>>, // put it on the heap to make a larger space behind box pointer
    pub instance_ref: &'s SelfRef<'s>, // put it behind a valid pointer it's like taking a reference to the struct to break the cycle
    pub fut_: Fut<'s> // future objects as separate type must be pinned in the first place
+}
+```
+
+## check this out, another example of Rust ownership and borrowing rules:
+the reason that it's better not to move the type if it's behind a pointer the type can be moved however, the pointer can't be used after moving also based on owership and borrowing rules of Rust the pointer gets updated to point to the right location of the new owner after value gets moved cause the ownership of the value will be moved to a new owner after moving.
+
+```rust
+
+/* 
+    Rust's ownership and borrowing rules are designed to ensure memory safety and prevent data 
+    races. In this case, the function execute takes ownership of the String name and then returns 
+    it. Since ownership is transferred back to the caller, there are no violations of Rust's 
+    ownership rules.
+
+    The fact that pname is created as a mutable reference to name does not affect the ability to 
+    return name from the function. The ownership of name is not affected by the creation of the
+        mutable reference pname.
+
+    Rust's ownership system allows for the transfer of ownership back to the caller when a value 
+    is returned from a function. This is a fundamental aspect of Rust's memory management and 
+    ownership model.
+
+    In summary, the provided code is allowed in Rust because it follows Rust's ownership and borrowing 
+    rules, and the ownership of name is transferred back to the caller when it is returned from the function.
+*/
+fn execute() -> String{
+    let mut name = String::from("");
+    let pname = &mut name;
+    name
+}
+
+/* 
+    When name is moved into the async block, it is moved into a separate asynchronous context. 
+    This means that the ownership of name is transferred to the async block, and it is no longer 
+    accessible in the outer scope.
+    
+    However, the mutable reference pname is still valid in the outer scope, even though the value 
+    it refers to has been moved into the async block. This is because the reference itself is not 
+    invalidated by the move.
+    
+    In Rust, the borrow checker ensures that references are used safely, but it does not track the 
+    movement of values across asynchronous boundaries. As a result, the mutable reference pname 
+    remains valid in the outer scope, even though the value it refers to has been moved into the 
+    async block.
+
+    It's important to note that while this code does not result in a compile-time error, it can lead 
+    to runtime issues if the async block attempts to use the moved value name through the mutable 
+    reference pname after the move.
+
+    In summary, Rust's ownership and borrowing rules do not prevent the movement of values across 
+    asynchronous boundaries, and this can lead to potential issues if not carefully managed.
+*/
+fn execute_() {
+    let mut name = String::from("");
+    let pname = &mut name;
+    tokio::spawn(async move {
+        println!("{:?}", name);
+    });
+    // ERROR:
+    // println!("can't use the pointer in here after moving name: {:?}", pname);
 }
 ```
 
