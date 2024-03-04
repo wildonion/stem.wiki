@@ -166,6 +166,15 @@ fn execute_() {
     // ERROR:
     // println!("can't use the pointer in here after moving name: {:?}", pname);
 }
+
+// don't move pointer with short lifetime into tokio::spawn() scope 
+// since the borrow must live long enough to be valid after moving 
+// like if it has static lifetime we can move it
+let name = String::from("");
+let pname = &name; // ERROR: borrow doesn't live long enough cause it has moved into tokio::spawn()
+tokio::spawn(async move{
+    let name = pname;
+});
 ```
 
 # conclusion
