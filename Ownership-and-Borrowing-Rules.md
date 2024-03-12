@@ -11,8 +11,8 @@ There are some scenarios that the new changes to pointers' value won't be reflec
 
 # The recaps tho
 
-- borrow (pass by reference) or clone the heap data types to prevent them from moving.
- - `Rc`, `Arc` and `Box` put types on the heap and they are smart pointers with valid lifetime of their own.
+- pass by reference by borrowing the type using `&` or smart wrappers or if you wann pass by value the value's ownership will be transferred into a new one inside the new scope to prevent this clone the heap data types to avoid from moving.
+ - `Rc`, `Arc`, `RefCell`, `Mutex` and `Box` are smart wrappers and pointers around the type and store the type on the heap with their own valid lifetime so the new type has all the functionalities of the wrapped type.
 - share the ownership of the type using pointers like `Rc`, `Arc`, `Box` and `&mut _`, get the owned version of the type by cloning or dereferencing it using `*`.
 - just trust me when I say _don't move the type if it's behind a pointer or its ownership is being used by other scopes_, you won't have access the pointer after moving Rust can't let you use it to avoid having invalidated or dangled pointer although it has updated the the content of the pointer to point to the new ownership location of the moved value, if you don't want this to happen just pass data by reference or its clone to method call and other scopes.
 - returning pointer from function is only allowed if we tell rust that the storage of local variable will be valid after your execution such that if the pointer is pointing to the self the self is valid as long as the instance is valid and if an static pointer the type is valid for the entire execution of app other than these both scenarios returning a pointer requires a valid lifetime to make the pointer live long enough even after function execution but the point is that the type must be an in place allocation such that it allocates nothing inside the function body it only does this on the caller space.
