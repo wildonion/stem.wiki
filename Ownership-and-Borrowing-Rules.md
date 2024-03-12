@@ -11,7 +11,7 @@ There are some scenarios that the new changes to pointers' value won't be reflec
 
 # The recaps tho
 
-- in Rust pointers are divided into immutable and mutable ones imutbale pointers can only be used to borrow the type instead of moving them mutbale pointers however besides having the feature of immutable pointers they can be used to mutate the state of the underlygin data.
+- in Rust pointers are divided into immutable and mutable ones imutbale pointers can only be used to borrow the type instead of moving them mutbale pointers however besides having the feature of immutable pointers they can be used to mutate the state of their underlying data.
 - mutable pointer can be used to pass to multiple function in a same thread which their execution are not async to mutate the underlying data but in order to change it in multiple threads we should wrap the type around Mutex.
 - pass by reference by borrowing the type using `&` or smart wrappers or if you wann pass by value the value's ownership will be transferred into a new one inside the new scope to prevent this clone the heap data types to avoid from moving.
  - `Rc`, `Arc`, `RefCell`, `Mutex` and `Box` are smart wrappers and pointers around the type and store the type on the heap with their own valid lifetime so the new type has all the functionalities of the wrapped type.
