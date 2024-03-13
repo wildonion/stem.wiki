@@ -181,4 +181,4 @@ tokio::spawn(async move{
 ```
 
 # conclusion
-Don't try to understand these recaps if you can't, just code, Rust takes care of these for you!
+Don't try to understand these recaps if you can't, just code fearlessly allocate heap data as much as you can, Rust takes care of these for you! it cleans the heap under the hood once a function gest executed or a type moves into a new scope without cloning or taking ref to it.
