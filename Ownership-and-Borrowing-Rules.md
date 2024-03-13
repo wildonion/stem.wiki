@@ -181,4 +181,4 @@ tokio::spawn(async move{
 ```
 
 # conclusion
-Don't try to understand these recaps if you can't, just code fearlessly and allocate heap data as much as you can, Rust takes care of these for you! it cleans the heap under the hood once a function gest executed or a type moves into a new scope without cloning or passing it by ref, the lifetime of each type has a curcial role in deallocating heap spaces. 
+Don't try to understand these recaps if you can't, just code fearlessly and allocate heap data as much as you can without returning a reference from methods unless you have to do so! Rust takes care of these for you! it cleans the heap under the hood once a function gest executed or a type moves into a new scope without cloning or passing it by ref, the lifetime of each type has a curcial role in deallocating heap spaces. 
