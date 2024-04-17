@@ -57,7 +57,9 @@ it's better not to move the heap data types which doesn't implement `Copy` trait
     - **Self-Referential Types:**
         Self-referential types are types where a part of the data within the type refers to another part of the same data. This can lead to issues with memory safety and ownership in Rust, especially when the type is moved or dropped.
         Pinning is often used to handle self-referential types, ensuring that the references within the type remain valid even after the type is moved.
-- pinning is the process of make the value of a type stick into the ram so it can't be able to be moved to get a new owner and location at all, it doesn't mean that the owner can't be moved it means that the value and any reference to it get pinned to the ram which enables us to move the pinned value around other scopes which guarantees that the value won't be moved into a new location after moving the original owner (cause Rust understood that he must not transfer the ownership to a new one after once he moved the value hence he won't drop it so references remain valid) also its pointers won't get invalidated cause it has been pinned already, in the context of swapping two instances of an struct which has either a **self-refrential** field or a raw pointer field we must swap the pinned instances cause Rust won't update the raw pointers to reflect new location of the moved types, this is because raw pointers are `C` like pointers and are not safe to be used cause swapping two types swap their contents but not their pointer value and may get undefined behaviours after swapping like the contents are ok but the pointer of the first instance is still pointing to the previous content even after swapping, we can fix this by pinning the two instances into the ram and make them immovable so if would like to move or swap them it ensures that the poniters values are getting swapped too completely cause moving in Rust consists two three parts, ensures that the: value gets a new ownership, very first owner is getting dropped out of ram, changes to pointers' content of the versy first owner are being reflected with new ownership so the pointer points to the right location of the new ownership hence accessing the moved value inside the updated pointer with newly address.
+- pinning is the process of make the value of a type stick into the ram at an stable memory address (choosen by the compiler) so it can't be able to be moved to get a new owner and location at all, it doesn't mean that the owner can't be moved it means that the value and any reference to it get pinned to the ram which enables us to move the pinned value (the pinned pointer) around other scopes which guarantees that the value won't be moved into a new location when we're using the pinned pointer (cause Rust understood that he must not transfer the ownership to a new one after once he moved the value hence he won't drop it so references remain valid), in the context of swapping two instances of an struct which has either a **self-refrential** field or a raw pointer field we must swap the pinned instances cause Rust won't update the raw pointers to reflect new location of the moved types, this is because raw pointers are `C` like pointers and are not safe to be used cause swapping two types swap their contents but not their pointer value and may get undefined behaviours after swapping like the contents are ok but the pointer of the first instance is still pointing to the previous content even after swapping, we can fix this by pinning the two instances into the ram and make them immovable so if would like to move or swap them it ensures that the poniters values are getting swapped too completely cause moving in Rust consists three parts, ensures that the: value gets a new ownership, very first owner is getting dropped out of ram, changes to pointers' content of the versy first owner are being reflected with new ownership so the pointer points to the right location of the new ownership hence accessing the moved value inside the updated pointer with newly address.
+
+> we can either pin the actual type or its references (immutable or mutable) into the ram, pinning the actual type moves its ownership into the pin pointer but the others not, after pinning we can use (instead of the actual type) and move the pinned pointer around different scopes cause we're sure it has a fixed memory address every time we move it around.
 
 # Let me see it!
 
@@ -99,6 +101,58 @@ shit enough talking! I'm getting crazy.
 # Where is the actual codes?
 
 ```rust
+// showing that pinned pointer of a type has a fixed memory address 
+// when we try to move it around different scopes
+// **************************************************************
+// ************************* SCENARIO 1 *************************
+// **************************************************************
+let mut name = String::from("");
+let mut pinned_name = Box::pin(&mut name); // box and pin are pointers so we can print their address
+**pinned_name = String::from("wildonion");
+// passing name to this method, moves it from the ram
+// transfer its ownership into this function scope with
+// new address, any pointers (&, Box, Pin) will be dangled
+// after moving and can't be used 
+// SOLUTION  : pass name by ref so we can use any pointers of the name after moving
+// CONCLUSION: don't move a type if it's behind a pointer
+fn try_to_move(name: String){ 
+    println!("name has new ownership and address: {:p}", &name);
+}
+try_to_move(name);
+// then what's the point of pinning it into the ram if we can't 
+// access the pinned pointer in here after moving the name?
+// we can't access the pinned pointer in here cause name has moved
+// println!("address of pinned_name {:p}", pinned_name);
+// **************************************************************
+// ************************* SCENARIO 2 *************************
+// **************************************************************
+// i've used immutable version of the name to print the 
+// addresses cause Rust doesn't allow to have immutable 
+// and mutable pointer at the same time.
+let mut name = String::from("");
+println!("name address itself: {:p}", &name);
+let mut pinned_name = Box::pin(&name); // box and pin are pointers so we can print their address
+println!("[MAIN] pinned type has fixed at this location: {:p}", pinned_name);
+// box is an smart pointer handles dynamic allocation and lifetime on the heap
+// passing the pinned pointer of the name into the function so it contains the 
+// pinned address that the name has stuck into same as outside of the function
+// scope, the stable address of name value is inside of the pinned_name type
+// that's why is the same before and after function, acting as a valid pointer
+fn move_me(name: std::pin::Pin<Box<&String>>){
+    println!("name content: {:?}", name);
+    println!("[FUNCTION] pinned type has fixed at this location: {:p}", name);
+    println!("pinned pointer address itself: {:p}", &name);
+}
+// when we pass a heap data into function Rust calls drop() on the type 
+// which drop the type out of the ram and moves its ownership into a new one 
+// inside the function scopes, the ownership however blogns to the function
+// scope hence returning pointer to the type owned by the function is impossible.
+move_me(pinned_name); // pinned_name is moved
+println!("accessing name in here {:?}", name);
+//===================================================================================================
+//===================================================================================================
+//===================================================================================================
+
 // can't have self ref types directly they should be behind some kinda pointer to be stored on the heap like:
 // we should insert some indirection (e.g., a `Box`, `Rc`, `Arc`, or `&`) to break the cycle
 // also as you know Rust moves heap data (traits, vec, string, structure with these fields, ?Sized types) to clean the ram 
